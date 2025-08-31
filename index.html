@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calendario Lunar Agrícola — Sabiduría Ancestral</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    
+    :root {
+      --gradient-day: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%);
+      --gradient-night: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
+      --gradient-fire: linear-gradient(135deg, #dc2626 0%, #ea580c 50%, #facc15 100%);
+      --gradient-wind: linear-gradient(135deg, #06b6d4 0%, #0891b2 50%, #0e7490 100%);
+    }
+    
+    * { font-family: 'Inter', sans-serif; }
+    
+    body {
+      background: linear-gradient(135deg, 
+        #0f172a 0%, 
+        #1e293b 25%, 
+        #374151 50%, 
+        #4b5563 75%, 
+        #6b7280 100%);
+      min-height: 100vh;
+      color: #f8fafc;
+    }
+    
+    .glass {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .moon-phase-0 { background: var(--gradient-night); }
+    .moon-phase-1 { background: linear-gradient(135deg, #1e293b 0%, #475569 100%); }
+    .moon-phase-2 { background: linear-gradient(135deg, #475569 0%, #64748b 100%); }
+    .moon-phase-3 { background: linear-gradient(135deg, #64748b 0%, #94a3b8 100%); }
+    .moon-phase-4 { background: var(--gradient-day); }
+    .moon-phase-5 { background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%); }
+    .moon-phase-6 { background: linear-gradient(135deg, #64748b 0%, #475569 100%); }
+    .moon-phase-7 { background: linear-gradient(135deg, #475569 0%, #1e293b 100%); }
+    
+    .day-cell {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .day-cell::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+    
+    .day-cell:hover::before {
+      left: 100%;
+    }
+    
+    .day-cell:hover {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .day-cell {
+        height: 5rem; /* h-20 equivalent */
+      }
+      
+      .day-cell:hover {
+        transform: translateY(-4px) scale(1.01);
+      }
+      
+      .modal-content {
+        margin: 1rem;
+        max-height: 90vh;
+      }
+      
+      .floating {
+        display: none; /* Hide floating elements on mobile */
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .day-cell {
+        height: 4rem; /* h-16 equivalent */
+        padding: 0.5rem;
+      }
+      
+      .modal-content {
+        margin: 0.5rem;
+        padding: 1rem;
+      }
+    }
+    
+    .floating {
+      animation: float 6s ease-in-out infinite;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    .phase-legend {
+      background: linear-gradient(135deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.1) 100%);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .modal-backdrop {
+      background: linear-gradient(135deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.9) 100%);
+      backdrop-filter: blur(5px);
+    }
+    
+    .modal-content {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    .btn-primary {
+      background: var(--gradient-fire);
+      transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(220, 38, 38, 0.3);
+    }
+    
+    .btn-secondary {
+      background: var(--gradient-wind);
+      transition: all 0.3s ease;
+    }
+    
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(6, 182, 212, 0.3);
+    }
+    
+    .title-glow {
+      text-shadow: 0 0 30px rgba(251, 191, 36, 0.5);
+    }
+    
+    .moon-icon {
+      filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
+      font-size: 1.5em;
+    }
+  </style>
+</head>
+<body>
+  <div class="relative">
+    <!-- Floating elements for atmosphere -->
+    <div class="fixed top-10 left-10 floating opacity-20">✨</div>
+    <div class="fixed top-32 right-20 floating opacity-30" style="animation-delay: -2s;">🌙</div>
+    <div class="fixed bottom-20 left-20 floating opacity-25" style="animation-delay: -4s;">⭐</div>
+  </div>
+
+  <header class="max-w-5xl mx-auto p-4 px-4 sm:px-6 text-center">
+    <h1 class="text-2xl sm:text-3xl md:text-4xl font-light mb-2 title-glow bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-200 bg-clip-text text-transparent">
+      Calendario Lunar
+    </h1>
+    <div class="w-16 sm:w-24 h-px bg-gradient-to-r from-transparent via-amber-400 to-transparent mx-auto mb-2"></div>
+    <p class="text-xs sm:text-sm text-slate-300 font-light">
+      Sabiduría ancestral para el cultivador moderno
+    </p>
+  </header>
+
+  <main class="max-w-5xl mx-auto p-4 px-4 sm:px-6">
+    <!-- Controls -->
+    <section class="glass rounded-2xl p-3 sm:p-4 mb-4 sm:mb-6">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+        <div class="text-center sm:text-left">
+          <div id="currentMonth" class="text-lg sm:text-xl font-light text-amber-200 mb-1"></div>
+          <div id="todayInfo" class="text-slate-400 text-xs leading-tight"></div>
+        </div>
+        <div class="flex gap-1.5 sm:gap-2">
+          <button id="prevMonth" class="btn-secondary px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-white text-xs sm:text-sm font-medium">
+            ← <span class="hidden xs:inline">Ant</span>
+          </button>
+          <button id="nextMonth" class="btn-secondary px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-white text-xs sm:text-sm font-medium">
+            <span class="hidden xs:inline">Sig</span> →
+          </button>
+          <button id="todayBtn" class="glass px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-slate-200 text-xs sm:text-sm font-medium border border-slate-600 hover:border-amber-400 transition-colors">
+            Hoy
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Calendar Grid -->
+    <section class="glass rounded-2xl p-3 sm:p-4 mb-4 sm:mb-6">
+      <!-- Header days -->
+      <div class="grid grid-cols-7 gap-1 sm:gap-2 mb-3 sm:mb-4">
+        <div class="text-center text-slate-400 text-xs sm:text-sm py-1 sm:py-2">Dom</div>
+        <div class="text-center text-slate-400 text-xs sm:text-sm py-1 sm:py-2">Lun</div>
+        <div class="text-center text-slate-400 text-xs sm:text-sm py-1 sm:py-2">Mar</div>
+        <div class="text-center text-slate-400 text-xs sm:text-sm py-1 sm:py-2">Mié</div>
+        <div class="text-center text-slate-400 text-xs sm:text-sm py-1 sm:py-2">Jue</div>
+        <div class="text-center text-slate-400 text-xs sm:text-sm py-1 sm:py-2">Vie</div>
+        <div class="text-center text-slate-400 text-xs sm:text-sm py-1 sm:py-2">Sáb</div>
+      </div>
+
+      <div id="calendarGrid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+    </section>
+
+    <!-- Phase Legend -->
+    <aside class="phase-legend rounded-2xl p-3 sm:p-4">
+      <h3 class="text-base sm:text-lg font-medium text-amber-200 mb-2 sm:mb-3 text-center">Fases Lunares</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+        <div class="text-center">
+          <div class="text-base sm:text-lg mb-1">🌑</div>
+          <div class="text-slate-300 text-xs font-medium">Nueva</div>
+          <div class="text-slate-500 text-xs">Preparación</div>
+        </div>
+        <div class="text-center">
+          <div class="text-base sm:text-lg mb-1">🌓</div>
+          <div class="text-slate-300 text-xs font-medium">Creciente</div>
+          <div class="text-slate-500 text-xs">Siembras</div>
+        </div>
+        <div class="text-center">
+          <div class="text-base sm:text-lg mb-1">🌕</div>
+          <div class="text-slate-300 text-xs font-medium">Llena</div>
+          <div class="text-slate-500 text-xs">Cosecha</div>
+        </div>
+        <div class="text-center">
+          <div class="text-base sm:text-lg mb-1">🌗</div>
+          <div class="text-slate-300 text-xs font-medium">Menguante</div>
+          <div class="text-slate-500 text-xs">Raíces</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal -->
+  <div id="modal" class="fixed inset-0 modal-backdrop hidden items-center justify-center p-2 sm:p-4 z-50">
+    <div class="modal-content rounded-2xl w-full max-w-xs sm:max-w-lg md:max-w-2xl lg:max-w-3xl p-4 sm:p-6 max-h-[90vh] sm:max-h-[85vh] overflow-y-auto">
+      <div class="flex justify-between items-start mb-3 sm:mb-4">
+        <div class="flex-1 pr-2">
+          <h2 id="modalTitle" class="text-lg sm:text-xl lg:text-2xl font-light text-amber-200 leading-tight"></h2>
+          <p id="modalPhase" class="text-slate-300 mt-1 text-sm sm:text-base"></p>
+        </div>
+        <button id="closeModal" class="text-slate-400 hover:text-white transition-colors text-lg sm:text-xl flex-shrink-0 ml-2">
+          ✕
+        </button>
+      </div>
+
+      <div id="modalContent" class="space-y-3 sm:space-y-4 text-slate-300"></div>
+
+      <div class="mt-4 sm:mt-6 text-center">
+        <button id="modalOk" class="btn-primary px-4 sm:px-6 py-2 rounded-full text-white text-sm font-medium">
+          Entendido, abuelo 🌾
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="max-w-5xl mx-auto p-4 px-4 sm:px-6 text-center">
+    <div class="w-12 sm:w-16 h-px bg-gradient-to-r from-transparent via-slate-600 to-transparent mx-auto mb-2"></div>
+    <p class="text-slate-500 text-xs">
+      Con amor desde las montañas colombianas 🏔️
+    </p>
+  </footer>
+
+  <script>
+    // Utilidades
+    const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    const phaseNames = ['Luna Nueva','Creciente','Cuarto Creciente','Gibosa Creciente','Luna Llena','Gibosa Menguante','Cuarto Menguante','Creciente Menguante'];
+    const phaseIcons = ['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'];
+
+    // Algoritmo sencillo para fase lunar
+    function moonPhaseIndex(d){
+      let year = d.getFullYear();
+      let month = d.getMonth() + 1;
+      let day = d.getDate();
+      if (month < 3) { year--; month += 12; }
+      ++month;
+      let c = Math.floor(365.25 * year);
+      let e = Math.floor(30.6 * month);
+      let jd = c + e + day - 694039.09;
+      jd /= 29.5305882;
+      let b = Math.floor(jd);
+      jd -= b;
+      let index = Math.round(jd * 8);
+      if (index >= 8) index = 0;
+      return index;
+    }
+
+    function tasksForPhase(index){
+      const phases = [
+        {
+          label: 'Luna Nueva',
+          short: 'Tiempo de preparación y regeneración',
+          tasks: [
+            'Preparar semilleros con compost fresco y gallinaza compostada',
+            'Aplicar microorganismos benéficos en semillas y raíces',
+            'Revisar y mantener sistemas de riego',
+            'Limpiar la parcela y controlar malezas'
+          ],
+          why: 'La energía se concentra en las raíces. Es el momento perfecto para preparar la tierra y fortalecerla.'
+        },
+        {
+          label: 'Luna Creciente',
+          short: 'Siembras y crecimiento vegetativo',
+          tasks: [
+            'Sembrar hortalizas de hoja y fruto',
+            'Trasplantar plántulas jóvenes',
+            'Fertilizar con abonos ricos en nitrógeno',
+            'Aplicar bioestimulantes naturales'
+          ],
+          why: 'La savia sube con fuerza. Las plantas responden con vigor y crecimiento acelerado.'
+        },
+        {
+          label: 'Cuarto Creciente',
+          short: 'Formación y poda ligera',
+          tasks: [
+            'Podar para dar forma a las plantas',
+            'Eliminar chupones y brotes innecesarios',
+            'Aplicar fertilización foliar',
+            'Monitorear plagas preventivamente'
+          ],
+          why: 'La planta está activa arriba. Buen momento para guiar su crecimiento.'
+        },
+        {
+          label: 'Gibosa Creciente',
+          short: 'Preparación para la floración',
+          tasks: [
+            'Aplicar potasio y calcio para fortalecer',
+            'Instalar tutores y sistemas de soporte',
+            'Reforzar control de plagas y enfermedades',
+            'Preparar para la fase productiva'
+          ],
+          why: 'La planta se prepara para dar frutos. Necesita estructura y nutrientes específicos.'
+        },
+        {
+          label: 'Luna Llena',
+          short: 'Cosecha y máxima actividad',
+          tasks: [
+            'Cosechar frutos en su punto óptimo',
+            'Realizar injertos y propagación',
+            'Aplicar tratamientos foliares intensivos',
+            'Fertilizar con productos de acción rápida'
+          ],
+          why: 'La energía está en su máximo. Los frutos tienen su mejor sabor y las plantas responden rápidamente.'
+        },
+        {
+          label: 'Gibosa Menguante',
+          short: 'Transición y mantenimiento',
+          tasks: [
+            'Controlar hongos con métodos orgánicos',
+            'Recolectar y seleccionar para almacenar',
+            'Revisar salud de las raíces',
+            'Mantener buena ventilación'
+          ],
+          why: 'La energía comienza a descender. Es hora de consolidar y mantener lo logrado.'
+        },
+        {
+          label: 'Cuarto Menguante',
+          short: 'Trabajo de raíces y limpieza',
+          tasks: [
+            'Sembrar cultivos de raíz y tubérculos',
+            'Podar fuertemente para sanear',
+            'Trabajar el compost y las enmiendas',
+            'Aplicar tratamientos al suelo'
+          ],
+          why: 'La energía se concentra en las raíces. Momento ideal para trabajar bajo tierra.'
+        },
+        {
+          label: 'Luna Menguante',
+          short: 'Planificación y conservación',
+          tasks: [
+            'Tratar problemas del suelo',
+            'Conservar y almacenar semillas',
+            'Planificar el próximo ciclo',
+            'Descansar y observar'
+          ],
+          why: 'Tiempo de reflexión. La naturaleza descansa parcialmente y nosotros planificamos.'
+        }
+      ];
+      return phases[index] || {};
+    }
+
+    // Generar calendario
+    function renderCalendar(year, month){
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+      const first = new Date(year, month, 1);
+      const startDay = first.getDay();
+      const daysInMonth = new Date(year, month+1, 0).getDate();
+      const today = new Date();
+
+      // Días vacíos
+      for(let i = 0; i < startDay; i++){
+        const blank = document.createElement('div');
+        blank.className = 'h-32';
+        grid.appendChild(blank);
+      }
+
+      // Días del mes
+      for(let d = 1; d <= daysInMonth; d++){
+        const date = new Date(year, month, d);
+        const idx = moonPhaseIndex(date);
+        const info = tasksForPhase(idx);
+        const isToday = date.toDateString() === today.toDateString();
+
+        const cell = document.createElement('button');
+        cell.className = `day-cell moon-phase-${idx} h-24 rounded-xl p-3 flex flex-col justify-between relative ${isToday ? 'ring-2 ring-amber-400' : ''}`;
+        
+        cell.innerHTML = `
+          <div class="flex items-start justify-between">
+            <div class="text-white font-medium text-base">${d}</div>
+            <div class="text-white opacity-90 text-lg">${phaseIcons[idx]}</div>
+          </div>
+          <div class="text-left">
+            <div class="text-white text-xs font-medium mb-1">${info.label}</div>
+            <div class="text-white/70 text-xs line-clamp-2">${info.short}</div>
+          </div>
+        `;
+
+        if(isToday){
+          const todayIndicator = document.createElement('div');
+          todayIndicator.className = 'absolute -top-1 -right-1 w-3 h-3 bg-amber-400 rounded-full animate-pulse';
+          cell.appendChild(todayIndicator);
+        }
+
+        cell.addEventListener('click', () => openModal(date, info));
+        grid.appendChild(cell);
+      }
+
+      // Actualizar header
+      document.getElementById('currentMonth').textContent = `${meses[month]} ${year}`;
+    }
+
+    // Modal
+    const modal = document.getElementById('modal');
+    function openModal(date, info){
+      const title = `${date.getDate()} de ${meses[date.getMonth()].toLowerCase()} ${date.getFullYear()}`;
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalPhase').textContent = `${phaseIcons[moonPhaseIndex(date)]} ${info.label} — ${info.short}`;
+      
+      const content = document.getElementById('modalContent');
+      content.innerHTML = '';
+
+      // Introducción del abuelo
+      const intro = document.createElement('div');
+      intro.className = 'text-amber-200 text-sm sm:text-base italic mb-3 sm:mb-4';
+      intro.textContent = '"Escucha bien, querido cultivador..."';
+      content.appendChild(intro);
+
+      // Lista de tareas
+      const tasksSection = document.createElement('div');
+      tasksSection.innerHTML = '<h4 class="text-amber-300 font-medium mb-2 sm:mb-3 text-sm sm:text-base">Tareas recomendadas:</h4>';
+      const tasksList = document.createElement('ul');
+      tasksList.className = 'space-y-1.5 sm:space-y-2';
+      
+      info.tasks.forEach(task => {
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-2';
+        li.innerHTML = `
+          <span class="text-amber-400 mt-0.5 sm:mt-1 text-xs sm:text-sm flex-shrink-0">•</span>
+          <span class="text-slate-300 text-xs sm:text-sm leading-relaxed">${task}</span>
+        `;
+        tasksList.appendChild(li);
+      });
+      
+      tasksSection.appendChild(tasksList);
+      content.appendChild(tasksSection);
+
+      // Explicación
+      const explanation = document.createElement('div');
+      explanation.className = 'bg-slate-800/50 rounded-xl p-3 sm:p-4 border border-slate-700';
+      explanation.innerHTML = `
+        <h4 class="text-amber-300 font-medium mb-2 text-sm sm:text-base">¿Por qué en esta fase?</h4>
+        <p class="text-slate-300 leading-relaxed text-xs sm:text-sm">${info.why}</p>
+        <p class="text-slate-500 text-xs mt-2 sm:mt-3 italic">"La sabiduría está en observar y seguir los ritmos naturales." — Tu abuelo campesino</p>
+      `;
+      content.appendChild(explanation);
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // Cerrar modal
+    function closeModal(){
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('closeModal').addEventListener('click', closeModal);
+    document.getElementById('modalOk').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if(e.target === modal) closeModal();
+    });
+
+    // Controles
+    let viewDate = new Date();
+    function renderView(){ 
+      renderCalendar(viewDate.getFullYear(), viewDate.getMonth()); 
+      updateTodayInfo();
+    }
+
+    function updateTodayInfo(){
+      const today = new Date();
+      const idx = moonPhaseIndex(today);
+      const info = tasksForPhase(idx);
+      const isMobile = window.innerWidth < 640; // sm breakpoint
+      document.getElementById('todayInfo').innerHTML = `
+        Hoy ${today.getDate()} de ${meses[today.getMonth()].toLowerCase()} — 
+        <strong class="text-amber-300">${info.label}</strong>${isMobile ? '' : ': ' + info.short}
+      `;
+    }
+
+    document.getElementById('prevMonth').addEventListener('click', () => {
+      viewDate.setMonth(viewDate.getMonth() - 1);
+      renderView();
+    });
+
+    document.getElementById('nextMonth').addEventListener('click', () => {
+      viewDate.setMonth(viewDate.getMonth() + 1);
+      renderView();
+    });
+
+    document.getElementById('todayBtn').addEventListener('click', () => {
+      viewDate = new Date();
+      renderView();
+    });
+
+    // Inicializar
+    renderView();
+  </script>
+</body>
+</html>
